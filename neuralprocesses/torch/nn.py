@@ -33,6 +33,10 @@ def num_params(model: torch.nn.Module):
     """
     return sum([int(np.prod(p.shape)) for p in model.parameters()])
 
+# Reference:
+# https://github.com/peiman-m/SpecConvCNP/blob/main/modules.py
+
+    
 
 def ConvNd(
     dim: int,
@@ -91,6 +95,33 @@ def ConvNd(
         bias=bias,
         dtype=dtype,
         **additional_args,
+    )
+
+def SpectralConvNd(
+    dim: int,
+    in_channels: int,
+    out_channels: int,
+    modes: int = 32,
+    **kwargs # ignored kwargs, for compatibility with `ConvNd`
+):
+    """Spectral convolutional layer.
+
+    Args:
+        dim (int): Dimensionality.
+        in_channels (int): Number of input channels.
+        out_channels (int): Number of output channels.
+        modes (int): Number of Fourier modes to use.
+        out_length (int, optional): Output length. If `None`, the same as the input length.
+        dtype (dtype, optional): Data type.
+
+    Returns:
+        object: Spectral convolutional layer.
+    """
+    return getattr(nps.torch.spectral, f"SpectralConv{dim}d")(
+        in_channels, 
+        out_channels, 
+        modes,
+        **kwargs,
     )
 
 def DropoutNd(
@@ -241,6 +272,12 @@ class Interface:
     Conv1d = partial(ConvNd, dim=1)
     Conv2d = partial(ConvNd, dim=2)
     Conv3d = partial(ConvNd, dim=3)
+
+    # spectral convolutions
+    SpectralConv = staticmethod(SpectralConvNd)
+    SpectralConv1d = partial(SpectralConvNd, dim=1)
+    SpectralConv2d = partial(SpectralConvNd, dim=2)
+    SpectralConv3d = partial(SpectralConvNd, dim=3)
 
     # added dropout layers
     Dropout = staticmethod(DropoutNd)
